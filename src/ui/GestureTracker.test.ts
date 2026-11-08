@@ -73,4 +73,41 @@ describe("GestureTracker", () => {
     expect(clicks).toEqual([[100, 100]]);
     expect(drags).toEqual([]);
   });
+
+  it("같은 포인터가 다시 누르면 새 제스처로 시작한다", () => {
+    const { clicks, drags, tracker } = setup();
+    tracker.down(1, 100, 100);
+    tracker.move(1, 150, 100);
+    expect(tracker.down(1, 300, 300)).toBe(true);
+    tracker.up(1, 300, 300);
+    expect(clicks).toEqual([[300, 300]]);
+    expect(drags).toEqual([[100, 100, 150, 100]]);
+  });
+
+  it("화면 px 기준: 축소(0.36)된 캔버스에서도 6px 흔들림은 클릭, 12px 이동은 끌기", () => {
+    const scale = 0.36;
+    const clicks: number[][] = [];
+    const drags: number[][] = [];
+    const make = () =>
+      new GestureTracker(
+        { onClick: (x, y) => clicks.push([x, y]), onDrag: (a, b, c, d) => drags.push([a, b, c, d]) },
+        (cx, cy) => ({ x: cx / scale, y: cy / scale }),
+      );
+
+    const t1 = make();
+    t1.down(1, 36, 36);
+    t1.move(1, 42, 36); // 6 CSS px = 논리 약 16.7px
+    t1.up(1, 42, 36);
+    expect(clicks).toEqual([[100, 100]]);
+    expect(drags).toEqual([]);
+
+    const t2 = make();
+    t2.down(1, 36, 36);
+    t2.move(1, 48, 36); // 12 CSS px
+    t2.up(1, 48, 36);
+    expect(clicks).toHaveLength(1);
+    expect(drags).toHaveLength(1);
+    expect(drags[0][0]).toBeCloseTo(100);
+    expect(drags[0][2]).toBeCloseTo(48 / scale);
+  });
 });

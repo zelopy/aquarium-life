@@ -39,7 +39,7 @@
 | 닦기 세기 | `wipePerPx` | 1.5 (이동 거리 1px당 줄어드는 양. 한 칸을 한 번 가로지르면 약 -90) |
 | 안내 켜기 기준 | `algaeHintShowAt` | 60 |
 | 안내를 다시 켤 수 있게 되는 기준 | `algaeHintRearmBelow` | 40 |
-| 끌기로 보는 이동 거리 | `dragThresholdPx` | 10 (논리 좌표 기준) |
+| 끌기로 보는 이동 거리 | `dragThresholdPx` | 10 (화면(CSS) px 기준) |
 
 기획서 4.3의 "수질 자연 감소 -2/게임 1시간"과 "남은 먹이 1개 -1/게임 1시간"은 하루 3회 물갈이로도 따라잡을 수 없어 아이와 하기에 너무 빠르므로 위 값으로 바꾼다. 하루 물갈이 1번이면 유지되는 정도다. 기획서 4.3 표를 고치고 이끼 증가·유리 닦기 규칙을 추가한다.
 
@@ -68,7 +68,7 @@ Hud.update(game) ─ 시각, 수질·이끼 게이지, 물갈이 버튼, 이끼 
 - `algaeGrowth: Float32Array` — 칸별 자라는 속도 배율. 생성할 때 고정 시드(`render/util.ts`의 `seeded()`와 같은 방식)로 정한다. 시드는 상수로 두어 항상 같은 얼룩 모양이 나온다. 배율 평균이 정확히 1이 되도록 뽑은 뒤 정규화하고, 정규화 후 범위를 넘으면 잘라낸다.
 - 칸이 덮는 영역: 가로 0 ~ `width`, 세로 `surfaceY` ~ `height`(수면부터 모래 끝까지, 앞유리 전체).
 - `get algae(): number` — 칸 평균. 지금의 `algae` 필드를 대체한다.
-- `algaeCellRect(col, row)` / `algaeCellCenter(col, row)` — 렌더러와 닦기 계산이 같이 쓰는 칸 위치.
+- `algaeCellSize` / `algaeCellCenter(col, row)` — 렌더러와 닦기 계산이 같이 쓰는 칸 크기와 중심 위치.
 
 `seeded()`는 지금 `render/util.ts`에 있으므로, 게임 로직에서도 쓸 수 있게 `src/game/random.ts`로 옮기고 렌더러는 그것을 가져다 쓴다.
 
@@ -96,10 +96,11 @@ Hud.update(game) ─ 시각, 수질·이끼 게이지, 물갈이 버튼, 이끼 
 ### 3.4 `ui/PointerInput.ts` (입력)
 캔버스의 포인터 이벤트를 받아 클릭과 끌기로 나눈다. 판단은 순수 클래스/함수 `GestureTracker`로 만들어 DOM 없이 테스트한다.
 - `down(x, y)`: 시작점 기록. 주 버튼(`button === 0`)만 받는다. `setPointerCapture`로 캔버스 밖으로 나가도 이어서 받는다.
-- `move(x, y)`: 시작점에서 `dragThresholdPx` 넘게 움직이면 끌기 시작 → 시작점부터 지금 위치까지 `onDrag(x0, y0, x1, y1)`. 이후에는 직전 위치부터 지금 위치까지 `onDrag`.
+- `move(x, y)`: 시작점에서 `dragThresholdPx` 넘게(화면 CSS px 기준, 폰에서 캔버스가 줄어도 같은 손가락 거리) 움직이면 끌기 시작 → 시작점부터 지금 위치까지 `onDrag(x0, y0, x1, y1)`. 이후에는 직전 위치부터 지금 위치까지 `onDrag`.
 - `up(x, y)`: 끌기가 시작되지 않았으면 `onClick(x, y)`. 끌기였으면 끝.
 - `cancel()`: 아무것도 하지 않고 초기화.
-- 좌표는 `Renderer.toLogical()`로 논리 좌표로 바꿔서 넘긴다.
+- `GestureTracker`는 화면(client) 좌표로 임계값을 판단하고, `onClick`/`onDrag`에는 `Renderer.toLogical()`로 바꾼 논리 좌표를 넘긴다.
+- 포인터 캡처를 잃고도 up/cancel이 오지 않는 경우를 위해 `lostpointercapture`를 `cancel`로 처리하고, 같은 id의 `down`이 다시 오면 새 제스처로 초기화한다.
 
 `main.ts`의 pointerdown 먹이 처리를 옮긴다. `onClick`에서 수면 띠면 `game.dropFood(x)`, `onDrag`에서 `game.wipe(...)`와 반짝임 추가. 먹이는 이제 **손을 뗄 때** 떨어진다. 수면 위에서 커서가 손가락 모양이 되는 동작은 그대로 둔다.
 

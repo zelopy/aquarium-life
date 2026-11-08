@@ -69,7 +69,7 @@ export const BALANCE = {
     algaeHintShowAt: 60,
     /** 이끼 평균이 이 값 아래로 내려가면 안내를 다시 보여줄 수 있다 */
     algaeHintRearmBelow: 40,
-    /** 누른 채 이 거리(px) 이상 움직이면 드래그(닦기)로 본다 */
+    /** 누른 채 이 거리 이상 움직이면 드래그(닦기)로 본다. 화면(CSS) px 기준 */
     dragThresholdPx: 10,
   },
 } as const;

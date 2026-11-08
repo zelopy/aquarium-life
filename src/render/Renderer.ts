@@ -3,7 +3,7 @@ import type { Tank } from "../game/Tank";
 import type { Fish } from "../entities/Fish";
 import { RARITY_LABEL, type Rarity } from "../entities/species/types";
 import { drawFood } from "./drawFood";
-import { drawAlgae, drawSparkles, MAX_SPARKLES, SPARKLE_LIFE, type Sparkle } from "./drawAlgae";
+import { drawAlgae, drawSparkles, makeSparkles, MAX_SPARKLES, SPARKLE_LIFE, type Sparkle } from "./drawAlgae";
 import { drawGuppy } from "./drawGuppy";
 import { toLogical } from "./coords";
 import { seeded } from "../game/random";
@@ -69,8 +69,8 @@ export class Renderer {
   }
 
   /** 닦은 자리에 반짝임을 추가한다. 최대 개수를 넘으면 오래된 것부터 버린다. */
-  addSparkles(points: readonly { x: number; y: number }[]): void {
-    for (const p of points) this.sparkles.push({ x: p.x, y: p.y, age: 0 });
+  addSparkles(points: readonly { x: number; y: number }[], cell: { w: number; h: number }): void {
+    this.sparkles.push(...makeSparkles(points, this.sparkles, cell.w, cell.h));
     if (this.sparkles.length > MAX_SPARKLES) {
       this.sparkles.splice(0, this.sparkles.length - MAX_SPARKLES);
     }

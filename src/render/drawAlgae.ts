@@ -17,11 +17,71 @@ export const MAX_SPARKLES = 60;
 const SPARKLE_MIN_RADIUS = 2;
 const SPARKLE_GROW = 7;
 
+/** 같은 칸에 이 시간(초) 안에 또 반짝임을 만들지 않는다 */
+export const SPARKLE_DEDUPE_AGE = 0.15;
+/** 반짝임 위치 흔들림: 칸 크기의 ±이 비율 */
+const SPARKLE_OFFSET = 1 / 3;
+
 export interface Sparkle {
+  /** 그려지는 위치 (칸 중심에서 흔들린 값) */
   x: number;
   y: number;
+  /** 흔들리기 전 칸 중심 (중복 판단용) */
+  cx: number;
+  cy: number;
+  /** 크기 배율 (0.7~1.3) */
+  size: number;
+  /** 회전 (라디안) */
+  rot: number;
   /** 생긴 뒤 지난 시간 (초) */
   age: number;
+}
+
+/** 칸 중심 목록에서 반짝임을 만든다. 최근에 같은 칸에 생긴 것이 있으면 건너뛴다. */
+export function makeSparkles(
+  points: readonly { x: number; y: number }[],
+  existing: readonly Sparkle[],
+  cellW: number,
+  cellH: number,
+  rnd: () => number = Math.random,
+): Sparkle[] {
+  const out: Sparkle[] = [];
+  for (const p of points) {
+    const dup = existing.some(
+      (s) => s.age < SPARKLE_DEDUPE_AGE && Math.abs(s.cx - p.x) < 1 && Math.abs(s.cy - p.y) < 1,
+    );
+    if (dup) continue;
+    out.push({
+      x: p.x + (rnd() * 2 - 1) * SPARKLE_OFFSET * cellW,
+      y: p.y + (rnd() * 2 - 1) * SPARKLE_OFFSET * cellH,
+      cx: p.x,
+      cy: p.y,
+      size: 0.7 + rnd() * 0.6,
+      rot: rnd() * Math.PI,
+      age: 0,
+    });
+  }
+  return out;
+}
+
+// 부드러운 초록 방울 하나를 한 번만 미리 그려 두고, 칸마다 알파만 바꿔 찍는다.
+let stampCache: { radius: number; canvas: HTMLCanvasElement } | null = null;
+
+function getStamp(radius: number): HTMLCanvasElement {
+  const r = Math.max(1, Math.ceil(radius));
+  if (stampCache?.radius === r) return stampCache.canvas;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = r * 2;
+  const c = canvas.getContext("2d");
+  if (c) {
+    const grad = c.createRadialGradient(r, r, 0, r, r, r);
+    grad.addColorStop(0, `rgba(${ALGAE_RGB}, 1)`);
+    grad.addColorStop(1, `rgba(${ALGAE_RGB}, 0)`);
+    c.fillStyle = grad;
+    c.fillRect(0, 0, r * 2, r * 2);
+  }
+  stampCache = { radius: r, canvas };
+  return canvas;
 }
 
 // 칸마다 고정된 중심 흔들림 (격자 무늬가 티 나지 않도록). 그리드 크기가 같으면 재사용한다.
@@ -44,7 +104,8 @@ export function drawAlgae(ctx: CanvasRenderingContext2D, tank: Tank): void {
   const { w, h } = tank.algaeCellSize;
   const radius = Math.max(w, h) * ALGAE_RADIUS_FACTOR;
   const jitter = getJitter(tank.algaeCols, tank.algaeRows, w, h);
-  ctx.save();
+  const stamp = getStamp(radius);
+  const prevAlpha = ctx.globalAlpha;
   for (let row = 0; row < tank.algaeRows; row++) {
     for (let col = 0; col < tank.algaeCols; col++) {
       const i = row * tank.algaeCols + col;
@@ -53,39 +114,34 @@ export function drawAlgae(ctx: CanvasRenderingContext2D, tank: Tank): void {
       const c = tank.algaeCellCenter(col, row);
       const x = c.x + jitter[i * 2];
       const y = c.y + jitter[i * 2 + 1];
-      const a = (value / 100) * ALGAE_MAX_ALPHA;
-      const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      grad.addColorStop(0, `rgba(${ALGAE_RGB}, ${a})`);
-      grad.addColorStop(1, `rgba(${ALGAE_RGB}, 0)`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      ctx.globalAlpha = (value / 100) * ALGAE_MAX_ALPHA;
+      ctx.drawImage(stamp, x - radius, y - radius, radius * 2, radius * 2);
     }
   }
-  ctx.restore();
+  ctx.globalAlpha = prevAlpha;
 }
 
-/** 닦은 자리의 반짝임: 흰 점과 십자가 커지며 투명해진다. */
+/** 닦은 자리의 반짝임: 흰 4갈래 별이 커지며 투명해진다. */
 export function drawSparkles(ctx: CanvasRenderingContext2D, sparkles: readonly Sparkle[]): void {
   if (sparkles.length === 0) return;
   ctx.save();
-  ctx.lineCap = "round";
+  ctx.fillStyle = "#ffffff";
   for (const s of sparkles) {
     const t = Math.min(1, s.age / SPARKLE_LIFE);
-    const r = SPARKLE_MIN_RADIUS + SPARKLE_GROW * t;
-    const alpha = 1 - t;
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = "#ffffff";
+    const r = (SPARKLE_MIN_RADIUS + SPARKLE_GROW * t) * s.size;
+    const inner = r * 0.3;
+    ctx.globalAlpha = 1 - t;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, r * 0.35, 0, Math.PI * 2);
+    for (let k = 0; k < 8; k++) {
+      const rr = k % 2 === 0 ? r : inner;
+      const ang = s.rot + (k * Math.PI) / 4;
+      const px = s.x + Math.cos(ang) * rr;
+      const py = s.y + Math.sin(ang) * rr;
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(s.x - r, s.y);
-    ctx.lineTo(s.x + r, s.y);
-    ctx.moveTo(s.x, s.y - r);
-    ctx.lineTo(s.x, s.y + r);
-    ctx.stroke();
   }
   ctx.restore();
 }
