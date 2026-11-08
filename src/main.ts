@@ -1,6 +1,7 @@
 import { Game } from "./game/Game";
 import { Renderer } from "./render/Renderer";
 import { Hud } from "./ui/Hud";
+import { PointerInput } from "./ui/PointerInput";
 import { parseDevFlags } from "./devFlags";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#tank");
@@ -24,11 +25,14 @@ const fit = () => hud.resize(renderer.resize(game.tank.width, game.tank.height))
 fit();
 window.addEventListener("resize", fit);
 
-// 수면 띠를 누르면 먹이를 준다.
-canvas.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0) return;
-  const { x, y } = renderer.toLogical(e.clientX, e.clientY);
-  if (game.tank.isFeedingZone(y)) game.dropFood(x);
+// 수면 띠를 누르면 먹이를 주고, 유리 위에서 끌면 닦는다.
+new PointerInput(canvas, renderer.toLogical.bind(renderer), {
+  onClick: (x, y) => {
+    if (game.tank.isFeedingZone(y)) game.dropFood(x);
+  },
+  onDrag: (x0, y0, x1, y1) => {
+    game.wipe(x0, y0, x1, y1);
+  },
 });
 canvas.addEventListener("pointermove", (e) => {
   const { y } = renderer.toLogical(e.clientX, e.clientY);
