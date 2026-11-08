@@ -3,6 +3,7 @@ import type { Tank } from "../game/Tank";
 import type { Fish } from "../entities/Fish";
 import { RARITY_LABEL, type Rarity } from "../entities/species/types";
 import { drawFood } from "./drawFood";
+import { drawAlgae, drawSparkles, MAX_SPARKLES, SPARKLE_LIFE, type Sparkle } from "./drawAlgae";
 import { drawGuppy } from "./drawGuppy";
 import { toLogical } from "./coords";
 import { seeded } from "../game/random";
@@ -23,6 +24,8 @@ export class Renderer {
   private background: HTMLCanvasElement | null = null;
   private logicalWidth = 1;
   private logicalHeight = 1;
+  private sparkles: Sparkle[] = [];
+  private lastElapsed: number | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -65,8 +68,24 @@ export class Renderer {
     );
   }
 
+  /** 닦은 자리에 반짝임을 추가한다. 최대 개수를 넘으면 오래된 것부터 버린다. */
+  addSparkles(points: readonly { x: number; y: number }[]): void {
+    for (const p of points) this.sparkles.push({ x: p.x, y: p.y, age: 0 });
+    if (this.sparkles.length > MAX_SPARKLES) {
+      this.sparkles.splice(0, this.sparkles.length - MAX_SPARKLES);
+    }
+  }
+
+  private advanceSparkles(elapsed: number): void {
+    const dt = this.lastElapsed === null ? 0 : Math.max(0, elapsed - this.lastElapsed);
+    this.lastElapsed = elapsed;
+    for (const s of this.sparkles) s.age += dt;
+    this.sparkles = this.sparkles.filter((s) => s.age < SPARKLE_LIFE);
+  }
+
   render(game: Game): void {
     const { ctx } = this;
+    this.advanceSparkles(game.elapsed);
     const tank = game.tank;
     if (!this.background) this.background = this.buildBackground(tank);
 
@@ -75,6 +94,8 @@ export class Renderer {
     for (const food of game.foods) drawFood(ctx, food);
     for (const fish of game.fishes) this.drawFish(fish);
     this.drawSurface(tank, game.elapsed);
+    drawAlgae(ctx, tank);
+    drawSparkles(ctx, this.sparkles);
     this.drawGlass(tank);
     if (this.options.showLabels) for (const fish of game.fishes) this.drawLabel(fish);
   }

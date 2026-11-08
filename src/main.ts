@@ -31,7 +31,7 @@ new PointerInput(canvas, renderer.toLogical.bind(renderer), {
     if (game.tank.isFeedingZone(y)) game.dropFood(x);
   },
   onDrag: (x0, y0, x1, y1) => {
-    game.wipe(x0, y0, x1, y1);
+    renderer.addSparkles(game.wipe(x0, y0, x1, y1));
   },
 });
 canvas.addEventListener("pointermove", (e) => {
