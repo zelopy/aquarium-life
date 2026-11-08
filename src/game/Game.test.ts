@@ -97,3 +97,110 @@ describe("Game.dropFood", () => {
     expect(game.foods.length).toBeLessThanOrEqual(2);
   });
 });
+
+describe("Game.changeWater", () => {
+  it("수질 +30, 최대 100", () => {
+    const game = new Game();
+    game.tank.waterQuality = 50;
+    expect(game.changeWater()).toBe(true);
+    expect(game.tank.waterQuality).toBe(80);
+    expect(game.changeWater()).toBe(true);
+    expect(game.tank.waterQuality).toBe(100);
+  });
+
+  it("하루 3회 뒤에는 실패하고 수질이 그대로다", () => {
+    const game = new Game();
+    game.tank.waterQuality = 10;
+    for (let i = 0; i < BALANCE.water.waterChangesPerDay; i++) expect(game.changeWater()).toBe(true);
+    expect(game.waterChangesLeft).toBe(0);
+    const before = game.tank.waterQuality;
+    expect(game.changeWater()).toBe(false);
+    expect(game.tank.waterQuality).toBe(before);
+  });
+
+  it("날짜가 바뀌면 다시 3회", () => {
+    const game = new Game();
+    for (let i = 0; i < BALANCE.water.waterChangesPerDay; i++) game.changeWater();
+    expect(game.waterChangesLeft).toBe(0);
+    // 시작 8시 -> 자정을 넘길 때까지 (게임 시간 15시간 이상) 진행
+    const startDay = game.clock.day;
+    for (let i = 0; i < 20000 && game.clock.day === startDay; i++) game.update(0.1);
+    expect(game.clock.day).toBeGreaterThan(startDay);
+    expect(game.waterChangesLeft).toBe(BALANCE.water.waterChangesPerDay);
+    expect(game.changeWater()).toBe(true);
+  });
+});
+
+describe("Game.wipe", () => {
+  const { wipePerPx } = BALANCE.water;
+  const at = (game: Game, col: number, row: number) =>
+    game.tank.algaeGrid[row * game.tank.algaeCols + col];
+
+  it("선분 근처 칸만 줄고 먼 칸은 그대로다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(80);
+    const c = game.tank.algaeCellCenter(5, 7);
+    game.wipe(c.x - 10, c.y, c.x + 10, c.y);
+    expect(at(game, 5, 7)).toBeCloseTo(80 - wipePerPx * 20);
+    expect(at(game, 20, 2)).toBe(80);
+  });
+
+  it("긴 선분 한 번으로도 경로 중간 칸이 모두 줄어든다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(80);
+    const y = game.tank.algaeCellCenter(0, 7).y;
+    game.wipe(100, y, 800, y);
+    for (let col = 2; col <= 19; col++) expect(at(game, col, 7)).toBe(0);
+  });
+
+  it("0 아래로 내려가지 않고, 지운 칸 중심을 돌려준다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(80);
+    const y = game.tank.algaeCellCenter(0, 7).y;
+    const centers = game.wipe(100, y, 800, y);
+    expect(centers.length).toBeGreaterThan(0);
+    const all: { x: number; y: number }[] = [];
+    for (let r = 0; r < game.tank.algaeRows; r++)
+      for (let c = 0; c < game.tank.algaeCols; c++) all.push(game.tank.algaeCellCenter(c, r));
+    for (const p of centers) expect(all).toContainEqual(p);
+    for (const v of game.tank.algaeGrid) expect(v).toBeGreaterThanOrEqual(0);
+  });
+
+  it("이끼가 없으면 빈 배열을 돌려준다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(0);
+    expect(game.wipe(100, 300, 800, 300)).toEqual([]);
+  });
+
+  it("길이 0인 선분은 아무것도 지우지 않는다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(80);
+    const c = game.tank.algaeCellCenter(5, 7);
+    expect(game.wipe(c.x, c.y, c.x, c.y)).toEqual([]);
+    expect(at(game, 5, 7)).toBe(80);
+  });
+
+  it("유리 밖 좌표도 오류 없이 안쪽 칸만 닦는다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(80);
+    expect(() => game.wipe(-200, 10, 1200, 10)).not.toThrow();
+    for (let c = 0; c < game.tank.algaeCols; c++) expect(at(game, c, 0)).toBe(80);
+    game.wipe(-200, 66, 1200, 66);
+    for (let c = 0; c < game.tank.algaeCols; c++) {
+      expect(at(game, c, 0)).toBeLessThan(80);
+      expect(at(game, c, 1)).toBe(80);
+    }
+  });
+});
+
+describe("이끼 안내", () => {
+  it("이끼 60 이상이면 보이고, 닦으면 사라진다", () => {
+    const game = new Game();
+    game.tank.algaeGrid.fill(70);
+    game.update(0.016);
+    expect(game.algaeHintVisible).toBe(true);
+    game.wipe(100, 300, 800, 300);
+    game.update(0.016);
+    expect(game.algaeHintVisible).toBe(false);
+  });
+});
