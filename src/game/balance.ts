@@ -41,6 +41,37 @@ export const BALANCE = {
     /** 수면 아래 이 깊이(px)까지 누르면 먹이를 준다 */
     feedingZoneDepthPx: 60,
   },
+  /** 수질·이끼·물갈이·유리 닦기 */
+  water: {
+    /** 물고기 한 마리가 게임 1시간마다 깎는 수질 */
+    qualityDecayPerFishPerGameHour: 0.5,
+    /** 바닥에 가라앉은 먹이 하나가 게임 1시간마다 깎는 수질 */
+    qualityDecayPerSettledFoodPerGameHour: 0.5,
+    /** 물갈이 한 번에 오르는 수질 */
+    waterChangeAmount: 30,
+    /** 하루에 할 수 있는 물갈이 횟수 */
+    waterChangesPerDay: 3,
+    /** 이끼가 게임 1일에 자라는 양 (칸 기준, 0~100) */
+    algaeGrowthPerGameDay: 40,
+    /** 이끼 칸 개수 (가로 x 세로) */
+    algaeCols: 24,
+    algaeRows: 15,
+    /** 칸마다 다른 이끼 자라는 속도 배율의 범위 (평균 1) */
+    algaeGrowthMultiplierMin: 0.5,
+    algaeGrowthMultiplierMax: 1.5,
+    /** 자라는 속도 배율을 뽑는 난수 시드 (항상 같은 배치) */
+    algaeSeed: 20261106,
+    /** 유리를 닦는 반경 (px) */
+    wipeRadiusPx: 30,
+    /** 닦는 길이 1px 당 지워지는 이끼 양 */
+    wipePerPx: 1.5,
+    /** 이끼 평균이 이 값 이상이면 닦기 안내를 보여준다 */
+    algaeHintShowAt: 60,
+    /** 이끼 평균이 이 값 아래로 내려가면 안내를 다시 보여줄 수 있다 */
+    algaeHintRearmBelow: 40,
+    /** 누른 채 이 거리(px) 이상 움직이면 드래그(닦기)로 본다 */
+    dragThresholdPx: 10,
+  },
 } as const;
 
 /** 화면 표현 관련 수치 */

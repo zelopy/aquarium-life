@@ -1,6 +1,7 @@
 import type { Fish } from "../entities/Fish";
 import type { Pattern, TailShape } from "../entities/species/types";
-import { seeded, shade } from "./util";
+import { seeded } from "../game/random";
+import { shade } from "./util";
 
 interface Box {
   x0: number;

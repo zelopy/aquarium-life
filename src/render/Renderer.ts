@@ -5,7 +5,7 @@ import { RARITY_LABEL, type Rarity } from "../entities/species/types";
 import { drawFood } from "./drawFood";
 import { drawGuppy } from "./drawGuppy";
 import { toLogical } from "./coords";
-import { seeded } from "./util";
+import { seeded } from "../game/random";
 
 const RARITY_COLOR: Record<Rarity, string> = {
   normal: "#e6eef2",
