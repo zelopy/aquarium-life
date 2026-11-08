@@ -19,7 +19,7 @@ const renderer = new Renderer(canvas, { showLabels: showcase });
 // 개발 모드에서만 콘솔 디버깅용으로 노출
 if (import.meta.env.DEV) (window as unknown as { game: Game }).game = game;
 
-const hud = new Hud(stage);
+const hud = new Hud(stage, game);
 
 const fit = () => hud.resize(renderer.resize(game.tank.width, game.tank.height));
 fit();
@@ -46,7 +46,7 @@ function frame(now: number): void {
   last = now;
   game.update(dt);
   renderer.render(game);
-  hud.update(game.clock);
+  hud.update(game);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

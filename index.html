@@ -11,7 +11,24 @@
       body { display: flex; align-items: center; justify-content: center; }
       canvas { display: block; touch-action: none;border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
       #stage { position: relative; }
-      .hud { position: absolute; left: 1.5%; top: 2%; pointer-events: none; color: #fff; background: rgba(0,0,0,0.35); border-radius: 0.6em; padding: 0.25em 0.7em; font-family: system-ui, sans-serif; }
+      .hud { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: system-ui, sans-serif; }
+      .hud-panel { position: absolute; left: 1.5%; top: 2%; background: rgba(0,0,0,0.35); border-radius: 0.6em; padding: 0.3em 0.7em 0.45em; min-width: 11em; }
+      .hud-clock { margin-bottom: 0.25em; }
+      .hud-gauge { display: flex; align-items: center; gap: 0.5em; margin-top: 0.25em; font-size: 0.8em; }
+      .hud-gauge-label { flex: none; width: 4.6em; white-space: nowrap; }
+      .hud-bar { flex: 1; height: 0.6em; background: rgba(255,255,255,0.2); border-radius: 0.3em; overflow: hidden; }
+      .hud-bar-fill { height: 100%; width: 0; border-radius: 0.3em; transition: width 0.3s, background-color 0.3s; }
+      .hud-bar-fill.good { background: #4caf7a; }
+      .hud-bar-fill.warn { background: #e8b83c; }
+      .hud-bar-fill.bad { background: #e0533f; }
+      .hud-water-btn { position: absolute; right: 1.5%; top: 2%; pointer-events: auto; cursor: pointer; font: inherit; color: #fff; background: rgba(30,110,180,0.85); border: 0.1em solid rgba(255,255,255,0.5); border-radius: 0.6em; padding: 0.35em 0.8em; white-space: nowrap; overflow: visible; }
+      .hud-water-btn:disabled { opacity: 0.5; cursor: default; }
+      .hud-water-btn.ripple { animation: hud-ripple 0.6s ease-out; }
+      @keyframes hud-ripple { 0% { box-shadow: 0 0 0 0 rgba(120,200,255,0.8); } 100% { box-shadow: 0 0 0 1.2em rgba(120,200,255,0); } }
+      .hud-hint { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); display: none; align-items: center; gap: 0.5em; background: rgba(0,0,0,0.45); border-radius: 1em; padding: 0.4em 1em; white-space: nowrap; max-width: 92%; }
+      .hud-hint.show { display: flex; }
+      .hud-hand { display: inline-block; animation: hud-wipe 1.2s ease-in-out infinite alternate; }
+      @keyframes hud-wipe { from { transform: translateX(-0.8em); } to { transform: translateX(0.8em); } }
       .privacy-link { position: fixed; right: 8px; bottom: 6px; font-size: 11px; color: #fff; opacity: 0.4; text-decoration: none; }
       .privacy-link:hover { opacity: 0.8; }
     </style>
