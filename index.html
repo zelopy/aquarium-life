@@ -25,7 +25,7 @@
       .hud-water-btn:disabled { opacity: 0.5; cursor: default; }
       .hud-water-btn.ripple { animation: hud-ripple 0.6s ease-out; }
       @keyframes hud-ripple { 0% { box-shadow: 0 0 0 0 rgba(120,200,255,0.8); } 100% { box-shadow: 0 0 0 1.2em rgba(120,200,255,0); } }
-      .hud-hint { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); display: none; align-items: center; gap: 0.5em; background: rgba(0,0,0,0.45); border-radius: 1em; padding: 0.4em 1em; white-space: nowrap; max-width: 92%; }
+      .hud-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; align-items: center; gap: 0.5em; background: rgba(0,0,0,0.45); border-radius: 1em; padding: 0.4em 1em; white-space: nowrap; max-width: 92%; }
       .hud-hint.show { display: flex; }
       .hud-hand { display: inline-block; animation: hud-wipe 1.2s ease-in-out infinite alternate; }
       @keyframes hud-wipe { from { transform: translateX(-0.8em); } to { transform: translateX(0.8em); } }
